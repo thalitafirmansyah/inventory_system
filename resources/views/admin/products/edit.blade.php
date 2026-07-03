@@ -12,12 +12,6 @@
             @csrf
             @method('PUT')
             
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label class="form-label">Kode Barang</label>
-                    <input type="text" class="form-control" value="{{ $product->kode_barang }}" disabled>
-                </div>
-
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Nama Barang <span class="text-danger">*</span></label>
                     <input type="text" name="nama_barang" class="form-control" value="{{ old('nama_barang', $product->nama_barang) }}" required>
@@ -41,9 +35,11 @@
                     <input type="number" name="stok" class="form-control" value="{{ old('stok', $product->stok) }}" required min="0">
                 </div>
 
-                <div class="col-md-6 mb-3">
-                    <label class="form-label">Harga Beli (Rp) <span class="text-danger">*</span></label>
-                    <input type="number" name="harga_beli" class="form-control" value="{{ old('harga_beli', $product->harga_beli) }}" required min="0" step="1000">
+                 <div class="mb-3">
+                    <label>Harga Jual</label>
+                    <input type="number" name="harga_jual" 
+                        value="{{ $product->harga_jual }}" 
+                        class="form-control" required>
                 </div>
 
                 <div class="col-md-12 mb-3">

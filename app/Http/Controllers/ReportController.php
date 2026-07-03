@@ -1,5 +1,4 @@
 <?php
-// app/Http/Controllers/ReportController.php
 
 namespace App\Http\Controllers;
 
@@ -7,38 +6,51 @@ use App\Models\Product;
 use App\Models\Receipt;
 use App\Models\StockMutation;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class ReportController extends Controller
 {
-    // Halaman Report Barang Masuk & Keluar (Petugas)
-    public function stockReport(Request $request)
-    {
-        $query = StockMutation::with(['product', 'user'])
-            ->orderBy('created_at', 'desc');
+    // ================= PETUGAS =================
 
-        // Filter berdasarkan tanggal
-        if ($request->has('start_date') && $request->start_date) {
-            $query->whereDate('created_at', '>=', $request->start_date);
-        }
-        if ($request->has('end_date') && $request->end_date) {
-            $query->whereDate('created_at', '<=', $request->end_date);
-        }
+    // Report Barang Masuk & Keluar
+   public function stockReport(Request $request)
+{
+    $query = StockMutation::with(['product', 'user'])
+        ->orderBy('created_at', 'desc');
 
-        // Filter berdasarkan tipe
-        if ($request->has('type') && $request->type != '') {
-            $query->where('type', $request->type);
-        }
-
-        $stockMutations = $query->paginate(20);
-        
-        return view('petugas.reports.stock', compact('stockMutations'));
+    // Filter tanggal
+    if ($request->start_date) {
+        $query->whereDate('created_at', '>=', $request->start_date);
     }
 
-    // Halaman Tanda Terima Barang (Petugas)
+    if ($request->end_date) {
+        $query->whereDate('created_at', '<=', $request->end_date);
+    }
+
+    // Filter tipe
+    if ($request->type != '') {
+        $query->where('type', $request->type);
+    }
+
+    // 🔥 FILTER BARANG (INI YANG BELUM ADA)
+    if ($request->product_id) {
+        $query->where('product_id', $request->product_id);
+    }
+
+    $stockMutations = $query->paginate(20);
+
+    // 🔥 AMBIL DATA BARANG BUAT DROPDOWN
+    $products = Product::all();
+
+    // 🔥 KIRIM KE VIEW
+    return view('petugas.reports.stock', compact('stockMutations', 'products'));
+}
+    // Tanda Terima
     public function receiptIndex()
     {
-        $receipts = Receipt::with(['product', 'creator'])->orderBy('created_at', 'desc')->paginate(15);
+        $receipts = Receipt::with(['product', 'creator'])
+            ->orderBy('created_at', 'desc')
+            ->paginate(15);
+
         return view('petugas.receipts.index', compact('receipts'));
     }
 
@@ -60,27 +72,30 @@ class ReportController extends Controller
             'keterangan' => 'nullable|string'
         ]);
 
-        // Cek stok jika barang keluar
         $product = Product::findOrFail($request->product_id);
+
+        // Cek stok
         if ($request->type == 'out' && $product->stok < $request->jumlah) {
             return back()->with('error', 'Stok tidak mencukupi! Stok saat ini: ' . $product->stok);
         }
 
-        // Generate nomor tanda terima
+        // Generate nomor receipt
         $lastReceipt = Receipt::latest('id')->first();
         $newNumber = $lastReceipt ? intval(substr($lastReceipt->no_receipt, -4)) + 1 : 1;
         $noReceipt = 'TRM' . date('Ymd') . str_pad($newNumber, 4, '0', STR_PAD_LEFT);
 
         // Update stok
         $stokSebelum = $product->stok;
+
         if ($request->type == 'in') {
             $product->stok += $request->jumlah;
         } else {
             $product->stok -= $request->jumlah;
         }
+
         $product->save();
 
-        // Catat mutasi stok
+        // Simpan mutasi
         StockMutation::create([
             'product_id' => $product->id,
             'user_id' => session('user')['id'],
@@ -91,7 +106,7 @@ class ReportController extends Controller
             'keterangan' => $request->keterangan . ' (Tanda Terima: ' . $noReceipt . ')'
         ]);
 
-        // Simpan tanda terima
+        // Simpan receipt
         Receipt::create([
             'no_receipt' => $noReceipt,
             'product_id' => $request->product_id,
@@ -105,7 +120,8 @@ class ReportController extends Controller
             'created_by' => session('user')['id']
         ]);
 
-        return redirect()->route('petugas.receipts.index')->with('success', 'Tanda terima berhasil dibuat!');
+        return redirect()->route('petugas.receipts.index')
+            ->with('success', 'Tanda terima berhasil dibuat!');
     }
 
     public function receiptShow($id)
@@ -120,19 +136,32 @@ class ReportController extends Controller
         return view('petugas.receipts.print', compact('receipt'));
     }
 
-    // ========== TOP 5 STOK (UNTUK ADMIN) ==========
+
+    // ================= ADMIN =================
+
+    // Top stok
     public function topStock()
     {
         $topStockProducts = Product::orderBy('stok', 'desc')->take(5)->get();
         return view('admin.reports.top-stock', compact('topStockProducts'));
     }
 
-    // ========== STOK MENIPIS (UNTUK ADMIN) ==========
+    // Stok menipis
     public function lowStock()
     {
         $lowStockProducts = Product::where('stok', '<=', 5)
             ->orderBy('stok', 'asc')
             ->get();
+
         return view('admin.reports.low-stock', compact('lowStockProducts'));
+    }
+
+    // Log aktivitas
+    public function logActivity()
+    {
+        $logs = StockMutation::with(['product', 'user'])
+            ->orderBy('created_at', 'desc')
+            ->paginate(20);
+         return view('admin.reports.log-activity', compact('logs'));
     }
 }

@@ -32,18 +32,23 @@
                 <button type="submit" class="btn btn-primary me-2">
                     <i class="fas fa-filter"></i> Filter
                 </button>
-                <a href="{{ route('petugas.reports.stock') }}" class="btn btn-secondary">
+                <a href="{{ route('petugas.reports.stock') }}" class="btn btn-secondary me-2">
                     <i class="fas fa-sync-alt"></i> Reset
                 </a>
+
+                <!-- ✅ TOMBOL PRINT -->
+                <button type="button" onclick="printLaporan()" class="btn btn-success">
+                    🖨 Print
+                </button>
             </div>
         </form>
     </div>
 </div>
 
 <!-- Tabel Laporan -->
-<div class="card">
+<div class="card" id="area-print">
     <div class="card-header bg-primary text-white">
-        <h5 class="mb-0">📋 Data Mutasi Stok</h5>
+        <!-- <h5 class="mb-0">📋 Data Mutasi Stok</h5> -->
     </div>
     <div class="card-body">
         <div class="table-responsive">
@@ -72,9 +77,9 @@
                         <td>{{ $item->product->nama_barang ?? '-' }}</td>
                         <td>
                             @if($item->type == 'in')
-                                <span class="badge bg-success">📥 Masuk</span>
+                                <span class="badge bg-success"> Masuk</span>
                             @else
-                                <span class="badge bg-danger">📤 Keluar</span>
+                                <span class="badge bg-danger"> Keluar</span>
                             @endif
                         </td>
                         <td>{{ number_format($item->jumlah) }} {{ $item->product->satuan ?? '' }}</td>
@@ -103,4 +108,61 @@
 </div>
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+<!-- ✅ PRINT FIX (RAPI, FULL, GA KE POTONG) -->
+<script>
+function printLaporan() {
+    var printContents = document.getElementById('area-print').innerHTML;
+    var originalContents = document.body.innerHTML;
+
+    document.body.innerHTML = `
+        <html>
+        <head>
+            <title>Cetak Laporan</title>
+            <style>
+                @page {
+                    size: A4 landscape;
+                    margin: 20px;
+                }
+
+                body {
+                    font-family: "Times New Roman", serif;
+                }
+
+                h1 {
+                    text-align: center;
+                    font-size: 22px;
+                    margin-bottom: 20px;
+                }
+
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    font-size: 12px;
+                }
+
+                th, td {
+                    border: 1px solid black;
+                    padding: 6px;
+                    text-align: center;
+                }
+
+                th {
+                    background: #f2f2f2;
+                }
+            </style>
+        </head>
+        <body>
+            <h1>LAPORAN BARANG MASUK & KELUAR</h1>
+            ${printContents}
+        </body>
+        </html>
+    `;
+
+    window.print();
+    document.body.innerHTML = originalContents;
+    location.reload();
+}
+</script>
+
 @endsection

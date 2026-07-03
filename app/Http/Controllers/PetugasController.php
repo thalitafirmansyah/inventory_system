@@ -37,30 +37,26 @@ class PetugasController extends Controller
 
         $topStockProducts = Product::orderBy('stok', 'desc')->take(5)->get();
 
-        return view('petugas.dashboard', [
-            'totalProducts' => $totalProducts,
-            'totalStok' => $totalStok,
-            'lowStockProducts' => $lowStockProducts,
-            'lowStockCount' => $lowStockCount,
-            'stockInLast30' => $stockInLast30,
-            'stockOutLast30' => $stockOutLast30,
-            'topStockProducts' => $topStockProducts,
-            'stockInDetails' => $stockInDetails,
-            'stockOutDetails' => $stockOutDetails
-        ]);
+        return view('petugas.dashboard', compact(
+            'totalProducts',
+            'totalStok',
+            'lowStockProducts',
+            'lowStockCount',
+            'stockInLast30',
+            'stockOutLast30',
+            'topStockProducts',
+            'stockInDetails',
+            'stockOutDetails'
+        ));
     }
 
     public function products(Request $request)
     {
         $query = Product::orderBy('created_at', 'desc');
 
-        // Fitur pencarian
         if ($request->has('search') && $request->search != '') {
             $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('nama_barang', 'like', "%{$search}%")
-                  ->orWhere('kode_barang', 'like', "%{$search}%");
-            });
+            $query->where('nama_barang', 'like', "%{$search}%");
         }
 
         $products = $query->get();
@@ -77,7 +73,7 @@ class PetugasController extends Controller
         $request->validate([
             'nama_barang' => 'required|string|max:255',
             'satuan' => 'required|string|max:50',
-            'harga_beli' => 'required|numeric|min:0',
+            'harga_jual' => 'required|numeric|min:0',
             'stok' => 'required|integer|min:0',
             'gambar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048'
         ]);
@@ -92,19 +88,12 @@ class PetugasController extends Controller
             $file->move($uploadPath, $gambarName);
         }
 
-        $lastProduct = Product::latest('id')->first();
-        $lastNumber = $lastProduct ? intval(substr($lastProduct->kode_barang, 3)) : 0;
-        $kodeBarang = 'BRG' . str_pad($lastNumber + 1, 4, '0', STR_PAD_LEFT);
-        $hargaJual = $request->harga_beli + ($request->harga_beli * 0.2);
-
         Product::create([
-            'kode_barang' => $kodeBarang,
             'nama_barang' => $request->nama_barang,
             'stok' => $request->stok,
             'stok_minimum' => 5,
             'satuan' => $request->satuan,
-            'harga_beli' => $request->harga_beli,
-            'harga_jual' => $hargaJual,
+            'harga_jual' => $request->harga_jual,
             'gambar' => $gambarName,
             'supplier_id' => 1,
             'rack_id' => 1,
@@ -114,7 +103,6 @@ class PetugasController extends Controller
         return redirect()->route('petugas.products')->with('success', 'Barang berhasil ditambahkan');
     }
 
-    // ========== STOCK IN (BARANG MASUK) ==========
     public function stockIn(Request $request, $id)
     {
         $product = Product::findOrFail($id);
@@ -141,7 +129,6 @@ class PetugasController extends Controller
         return redirect()->route('petugas.products')->with('success', 'Stok berhasil ditambahkan');
     }
 
-    // ========== STOCK OUT (BARANG KELUAR) ==========
     public function stockOut(Request $request, $id)
     {
         $product = Product::findOrFail($id);
@@ -151,7 +138,6 @@ class PetugasController extends Controller
             'keterangan' => 'nullable|string'
         ]);
 
-        // Cek apakah stok cukup
         if ($product->stok < $request->jumlah) {
             return back()->with('error', 'Stok tidak mencukupi! Stok saat ini: ' . $product->stok);
         }
@@ -173,7 +159,6 @@ class PetugasController extends Controller
         return redirect()->route('petugas.products')->with('success', 'Stok berhasil dikurangi');
     }
 
-    // ========== LOW STOCK ==========
     public function lowStock()
     {
         $lowStockProducts = Product::where('stok', '<=', 5)

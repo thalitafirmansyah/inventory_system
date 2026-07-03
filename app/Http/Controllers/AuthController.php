@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
+    // ================= LOGIN =================
     public function showLogin()
     {
         return view('auth.login');
@@ -40,9 +42,35 @@ class AuthController extends Controller
         return back()->with('error', 'Username atau password salah!');
     }
 
+    // ================= REGISTER (TAMBAHAN DOANG) =================
+    public function showRegister()
+    {
+        return view('auth.register');
+    }
+
+    public function register(Request $request)
+    {
+        $request->validate([
+            'nama_lengkap' => 'required',
+            'username' => 'required|unique:users',
+            'password' => 'required|min:6|confirmed'
+        ]);
+
+        User::create([
+            'nama_lengkap' => $request->nama_lengkap,
+            'username' => $request->username,
+            'password' => md5($request->password), // disamain sama login kamu
+            'role' => 'petugas' // default aman
+        ]);
+
+        return redirect('/login')->with('success', 'Akun berhasil dibuat!');
+    }
+
+    // ================= LOGOUT =================
     public function logout()
     {
         session()->forget('user');
         return redirect('/login');
     }
 }
+

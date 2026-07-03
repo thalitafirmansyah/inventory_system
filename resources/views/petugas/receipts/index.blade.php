@@ -30,8 +30,12 @@
                 <tbody>
                     @forelse($receipts as $receipt)
                     <tr>
-                        <td>{{ $loop->iteration }}</td>
+                        {{-- NOMOR URUT (AMAN PAGINATION) --}}
+                        <td>{{ $receipts->firstItem() + $loop->index }}</td>
+
+                        {{-- TETEP TRM (INI YANG KAMU MAU) --}}
                         <td>{{ $receipt->no_receipt }}</td>
+
                         <td>{{ $receipt->tanggal->format('d/m/Y') }}</td>
                         <td>{{ $receipt->product->nama_barang ?? '-' }}</td>
                         <td>
